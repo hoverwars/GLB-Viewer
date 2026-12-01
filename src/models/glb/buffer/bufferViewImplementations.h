@@ -35,4 +35,13 @@ public:
     Vector2dBufferView(unsigned char* bytes, unsigned long length);
 };
 
+class ByteBufferView : public BufferView<byte, byte>
+{
+private:
+    virtual byte buildContainer(byte values[], unsigned __int8 length);
+
+public:
+    ByteBufferView(unsigned char* bytes, unsigned long length);
+};
+
 #endif

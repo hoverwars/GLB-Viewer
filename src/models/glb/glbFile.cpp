@@ -15,7 +15,7 @@ using namespace std;
 GlbFile::GlbFile(json structure, unsigned char* binary, unsigned int length)
 {
     _structure = structure;
-    _buffers = vector<ABufferView*>();
+    _accessors = vector<ABufferView*>();
     _rawBuffers = vector<RawBufferView*>();
     _meshes = vector<Mesh*>();
 
@@ -26,7 +26,7 @@ GlbFile::GlbFile(json structure, unsigned char* binary, unsigned int length)
 
 GlbFile::~GlbFile()
 {
-    for (ABufferView* bufferView : _buffers)
+    for (ABufferView* bufferView : _accessors)
     {
         delete bufferView;
     }
@@ -96,6 +96,7 @@ void GlbFile::parseBinary(unsigned char* binary, unsigned int length)
     parseAccessors();
     parseMaterials();
     parseMeshes();
+    parseImages();
 
     for (RawBufferView* rawBuffer : _rawBuffers)
     {
@@ -119,7 +120,7 @@ void GlbFile::parseAccessors()
         }
 
         // To keep buffer indices, insert every buffer parsed, even if its a nullptr.
-        _buffers.push_back(bufferView);
+        _accessors.push_back(bufferView);
     }
 }
 
@@ -148,9 +149,9 @@ void GlbFile::parseMeshes()
         vector<MeshPart*> meshParts;
         for (json meshPartDesc : meshDesc["primitives"])
         {
-            ABufferView* indicesBuffer = meshPartDesc.value("indices", -1) == -1 ? nullptr : _buffers[meshPartDesc.value("indices", -1)];
-            ABufferView* verticesBuffer = meshPartDesc["attributes"].value("POSITION", -1) == -1 ? nullptr : _buffers[meshPartDesc["attributes"].value("POSITION", -1)];
-            ABufferView* textureBuffer = meshPartDesc["attributes"].value("TEXCOORD_0", -1) == -1 ? nullptr : _buffers[meshPartDesc["attributes"].value("TEXCOORD_0", -1)];
+            ABufferView* indicesBuffer = meshPartDesc.value("indices", -1) == -1 ? nullptr : _accessors[meshPartDesc.value("indices", -1)];
+            ABufferView* verticesBuffer = meshPartDesc["attributes"].value("POSITION", -1) == -1 ? nullptr : _accessors[meshPartDesc["attributes"].value("POSITION", -1)];
+            ABufferView* textureBuffer = meshPartDesc["attributes"].value("TEXCOORD_0", -1) == -1 ? nullptr : _accessors[meshPartDesc["attributes"].value("TEXCOORD_0", -1)];
             int materialId = meshPartDesc.value("material", -1); 
         
             // Safe cast here, because an error would mean that the file is malformed
@@ -190,6 +191,32 @@ void GlbFile::parseMaterials()
         }
 
         _materials.push_back(material);
+    }
+}
+
+void GlbFile::parseImages()
+{
+    for (json imageDesc : _structure["images"])
+    {
+        if (imageDesc.contains("bufferView"))
+        {
+            RawBufferView* rawBufferView = _rawBuffers[imageDesc.value("bufferView", 0)];
+            ByteBufferView* bufferView = new ByteBufferView(rawBufferView->binary, rawBufferView->size);
+            if (!bufferView->isInitialized())
+            {
+                bufferView->parse();
+            }
+
+            _images.push_back(new Image(
+                imageDesc.value("name", "default_image_name"),
+                imageDesc.value("mimeType", "image/png"),
+                bufferView
+            ));
+        }
+        else
+        {
+            logWarning("Unsupported image kind: URI. At the moment, only images located inside the GLB file are supported");
+        }
     }
 }
 

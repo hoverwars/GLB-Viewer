@@ -39,6 +39,7 @@ protected:
     
 public:
     vector<ContainerType> getData();
+    bool isInitialized();
     virtual void parse();
 };
 
@@ -116,6 +117,12 @@ void BufferView<ContainerType, BaseType>::parse()
     _bytes = nullptr;
     _length = 0;
     _initialized = true;
+}
+
+template<typename ContainerType, typename BaseType>
+bool BufferView<ContainerType, BaseType>::isInitialized()
+{
+    return _initialized;
 }
 
 #endif

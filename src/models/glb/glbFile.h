@@ -8,6 +8,7 @@
 #include "mesh.h"
 #include "node.h"
 #include "material.h"
+#include "image.h"
 
 using json = nlohmann::json;
 using namespace std;
@@ -22,9 +23,10 @@ class GlbFile
 {
 private:
     json _structure;
-    vector<ABufferView*> _buffers;
+    vector<ABufferView*> _accessors;
     vector<Mesh*> _meshes;
     vector<Material*> _materials;
+    vector<Image*> _images;
 
     vector<RawBufferView*> _rawBuffers; // Internal variable used to keep raw buffer data while we need it.
 
@@ -35,6 +37,7 @@ private:
     void parseAccessors(); // Convert raw buffers to actual buffers understood by the application.
     void parseMeshes();
     void parseMaterials();
+    void parseImages();
     ABufferView* createBuffer(RawBufferView* rawBuffer, int componentType, string type);
 
 public:

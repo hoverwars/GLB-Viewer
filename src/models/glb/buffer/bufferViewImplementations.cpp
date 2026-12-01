@@ -1,6 +1,6 @@
-#include <stdexcept>
-
 #include "bufferViewImplementations.h"
+
+#include <stdexcept>
 
 // Scalar implementations
 
@@ -21,7 +21,6 @@ template class ScalarBufferView<short>;
 template class ScalarBufferView<unsigned short>;
 template class ScalarBufferView<unsigned int>;
 template class ScalarBufferView<float>;
-
 
 // Vector 3d implementations
 
@@ -60,3 +59,14 @@ template class Vector2dBufferView<short>;
 template class Vector2dBufferView<unsigned short>;
 template class Vector2dBufferView<unsigned int>;
 template class Vector2dBufferView<float>;
+
+// Byte buffer view implementation
+
+byte ByteBufferView::buildContainer(byte values[], unsigned __int8 length)
+{
+    if (length != 1) throw std::runtime_error("Cannot deal with the provided buffer size");
+    return values[0];
+}
+
+ByteBufferView::ByteBufferView(unsigned char* bytes, unsigned long length) : BufferView<byte, byte>(bytes, length)
+{ }
