@@ -8,7 +8,9 @@
 #include "mesh.h"
 #include "node.h"
 #include "material.h"
+#include "sampler.h"
 #include "image.h"
+#include "texture.h"
 
 using json = nlohmann::json;
 using namespace std;
@@ -27,6 +29,8 @@ private:
     vector<Mesh*> _meshes;
     vector<Material*> _materials;
     vector<Image*> _images;
+    vector<Sampler*> _sampler;
+    vector<Texture*> _textures;
 
     vector<RawBufferView*> _rawBuffers; // Internal variable used to keep raw buffer data while we need it.
 
@@ -38,6 +42,8 @@ private:
     void parseMeshes();
     void parseMaterials();
     void parseImages();
+    void parseSamplers();
+    void parseTextures();
     ABufferView* createBuffer(RawBufferView* rawBuffer, int componentType, string type);
 
 public:

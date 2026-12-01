@@ -97,6 +97,8 @@ void GlbFile::parseBinary(unsigned char* binary, unsigned int length)
     parseMaterials();
     parseMeshes();
     parseImages();
+    parseSamplers();
+    parseTextures();
 
     for (RawBufferView* rawBuffer : _rawBuffers)
     {
@@ -217,6 +219,34 @@ void GlbFile::parseImages()
         {
             logWarning("Unsupported image kind: URI. At the moment, only images located inside the GLB file are supported");
         }
+    }
+}
+
+void GlbFile::parseSamplers()
+{
+    for (json samplerDesc : _structure["samplers"])
+    {
+        _sampler.push_back(new Sampler(
+            samplerDesc.value("name", "default_sampler_name"),
+            samplerDesc.value("magFilter", -1), samplerDesc.value("minFilter", -1),
+            samplerDesc.value("wrapS", Sampler::DEFAULT_WRAP_S),
+            samplerDesc.value("wrapT", Sampler::DEFAULT_WRAP_T)
+        ));
+    }
+}
+
+void GlbFile::parseTextures()
+{
+    for (json textureDesc : _structure["textures"])
+    {
+        int samplerId = textureDesc.value("sampler", -1);
+        int imageId = textureDesc.value("source", -1);
+
+        _textures.push_back(new Texture(
+            textureDesc.value("name", "default_texture_name"),
+            samplerId == -1 ? nullptr : _sampler[samplerId],
+            imageId == -1 ? nullptr : _images[imageId]
+        ));
     }
 }
 
