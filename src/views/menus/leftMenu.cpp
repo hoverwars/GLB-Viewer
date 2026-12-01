@@ -22,7 +22,7 @@ Region2D LeftMenu::render()
     ImGui::Begin(ICON_LC_COMBINE " Objects", NULL, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoMove);
     ImVec2 size = ImGui::GetWindowSize();
 
-    for (Node* node : NodeHandler::getInstance()->getNodes())
+    for (Node* node : NodeHandler::getInstance()->getParentNodes())
     {
         renderNode(node);
     }

@@ -59,7 +59,7 @@ string NodeHandler::getUniqueName(Node* node)
     return choosenName;
 }
 
-vector<Node*> NodeHandler::getNodes()
+vector<Node*> NodeHandler::getParentNodes()
 {
     return _nodes;
 }

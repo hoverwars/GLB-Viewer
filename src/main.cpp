@@ -1,5 +1,6 @@
 #include <glad/glad.h> 
 #include <GLFW/glfw3.h>
+#include <stdexcept>
 
 #include "imgui/imgui.h"
 #include "imgui/imgui_impl_glfw.h"
@@ -10,6 +11,7 @@
 #include "utils/logs.h"
 #include "controllers/windowContextProvider.h"
 
+using namespace std;
 
 int main()
 {
@@ -39,32 +41,42 @@ int main()
     setupIconPack();
     logInfo("UI framework ready.");
 
-    WindowContextProvider windowContextProvider = WindowContextProvider(window);
-    WindowContextProvider::setInstance(&windowContextProvider);
-    App app = App();
-
-    while(!glfwWindowShouldClose(window))
+    try
     {
-        glfwPollEvents();
+        WindowContextProvider windowContextProvider = WindowContextProvider(window);
+        WindowContextProvider::setInstance(&windowContextProvider);
+        App app = App();
+
+        while(!glfwWindowShouldClose(window))
+        {
+            glfwPollEvents();
+            
+            ImGui_ImplOpenGL3_NewFrame();
+            ImGui_ImplGlfw_NewFrame();
+            ImGui::NewFrame();
+
+            // Rendering here
+            app.render();
+
+            ImGui::Render();
+            ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+
+            glfwSwapBuffers(window);
+        }
         
-        ImGui_ImplOpenGL3_NewFrame();
-        ImGui_ImplGlfw_NewFrame();
-        ImGui::NewFrame();
+        logInfo("Closing application...");
+        ImGui_ImplOpenGL3_Shutdown();
+        ImGui_ImplGlfw_Shutdown();
+        ImGui::DestroyContext();
 
-        // Rendering here
-        app.render();
-
-        ImGui::Render();
-        ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
-
-        glfwSwapBuffers(window);
+        glfwTerminate();
     }
-    
-    logInfo("Closing application...");
-    ImGui_ImplOpenGL3_Shutdown();
-    ImGui_ImplGlfw_Shutdown();
-    ImGui::DestroyContext();
+    catch (const exception& e)
+    {
+        logError("Critical exception catch, causing application crash.");
+        logError(e.what());
+        return -1;
+    }
 
-    glfwTerminate();
     return 0;
 }

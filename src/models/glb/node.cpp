@@ -34,6 +34,17 @@ Node::Node(string name, Mesh* mesh, glm::vec4 rotation, glm::vec3 scale, glm::ve
     _uniqueId = ss.str();
 }
 
+void Node::scale(float delta)
+{
+    glm::vec3 newScale = _scale + delta;
+    if (newScale.x < 0 || newScale.y < 0 || newScale.z < 0) 
+    {
+        return;
+    }
+
+    _scale = newScale;
+}
+
 glm::mat4 Node::applyTransformations(glm::mat4 model)
 {
     glm::mat4 local = glm::mat4(1.0f);
@@ -115,13 +126,9 @@ void Node::switchVisibility()
 void Node::setSelected(bool selected)
 {
     _selected = selected;
-    for (Node* child : _children)
-    {
-        child->setSelected(selected);
-    }
 }
 
 bool Node::isSelected()
 {
-    return _selected;
+    return _selected || (_father != nullptr && _father->isSelected());
 }

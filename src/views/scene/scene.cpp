@@ -7,10 +7,12 @@
 #include <glm/gtc/type_ptr.hpp>
 #include <imgui/imgui.h>
 #include <imgui/IconsLucide.h>
+#include <stack>
 
 #include "scene.h"
 #include "../../utils/darkStyle.h"
 #include "../../utils/logs.h"
+#include "../../utils/imgui_utils.h"
 #include "../../controllers/windowContextProvider.h"
 #include "../../controllers/nodeHandler.h"
 
@@ -67,15 +69,15 @@ Scene::~Scene()
 
 void Scene::handleTransformations()
 {   
-    // Not in transformation mode
-    if (_mouseMode == 0) return;
-
+    // Not in transformation mode, or no node to transform
+    if (_mouseMode == 0 || NodeHandler::getInstance()->getParentNodes().size() == 0) return;
+    
     // Set the bool to toogle transformation mode
     if (ImGui::IsWindowHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Left))
     {
         _isTransforming = true;
     }
-    if (!ImGui::IsMouseDown(ImGuiMouseButton_Middle))
+    if (_isTransforming && !ImGui::IsMouseDown(ImGuiMouseButton_Left))
     {
         _isTransforming = false;
     }
@@ -83,9 +85,75 @@ void Scene::handleTransformations()
     // Not applying transformation
     if (!_isTransforming) return;
 
-    int transformationRestriction = _keyListener->lastPressed();
+    //ImGui::mouse
+    // int transformationRestriction = _keyListener->lastPressed();
+    /*ImVec2 delta = ImVec2(
+        ImGui::GetIO().MousePos.x - ImGui::GetCursorScreenPos().x,
+        ImGui::GetIO().MousePos.y - ImGui::GetCursorScreenPos().y
+    );*/
+
+    // If cursor is now outside of the scene window.
+    // if (delta.x < 0 || delta.y < 0 || delta.x > region.x || delta.y > region.y)
+
+    //cout << delta.x << " " << delta.y << endl;
+
+    // Look for the top node only selected.
+
+    // TODO: Use an event driven code to propagate event through the application.
+    vector<Node*> topLevelSelectedNodes = {};
+    stack<Node*> toVisit;
+    for (Node* parent : NodeHandler::getInstance()->getParentNodes())
+    {
+        toVisit.push(parent);
+    }
+
+    while (toVisit.size() > 0)
+    {
+        Node* current = toVisit.top();
+        toVisit.pop();
+
+        if (current->isSelected())
+        {
+            topLevelSelectedNodes.push_back(current);
+        }
+        else if (current->hasChild())
+        {
+            for (Node* child : current->getChildren())
+            {
+                toVisit.push(child);
+            }
+        }
+    }
+
     switch (_mouseMode)
     {
+        case SCALE:
+            const ImVec2 sceneRegion = ImGui::GetContentRegionAvail();
+            const ImVec2 sceneCenter = ImVec2(sceneRegion.x / 2, sceneRegion.y / 2);
+
+            const ImVec2 prevMousePosRelative = ImVec2(
+                ImGui::GetIO().MousePosPrev.x - ImGui::GetCursorScreenPos().x,
+                ImGui::GetIO().MousePosPrev.y - ImGui::GetCursorScreenPos().y
+            );
+
+            const ImVec2 mousePosRelative = ImVec2(
+                ImGui::GetIO().MousePos.x - ImGui::GetCursorScreenPos().x,
+                ImGui::GetIO().MousePos.y - ImGui::GetCursorScreenPos().y
+            );
+            
+            float deltaToCenter = distance(mousePosRelative, sceneCenter) - distance(prevMousePosRelative, sceneCenter);
+            deltaToCenter *= 0.0001;
+            if (deltaToCenter == 0) 
+            {
+                break;
+            }
+            
+            for (Node* transforming : topLevelSelectedNodes)
+            {
+                transforming->scale(deltaToCenter);
+            }
+
+            break;
     }
 }
 
@@ -120,6 +188,7 @@ void Scene::render(Region2D scenePos)
         );
     
         _camera->setSceneHovered(ImGui::IsWindowHovered());
+        handleTransformations();
     
         ImGui::End();
     }
@@ -150,7 +219,7 @@ void Scene::renderContent()
     if (_showGrid)
         renderGrid();
 
-    for (Node* node: NodeHandler::getInstance()->getNodes())
+    for (Node* node: NodeHandler::getInstance()->getParentNodes())
     {
         renderNode(node);
     }

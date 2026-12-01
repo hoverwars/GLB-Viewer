@@ -53,7 +53,7 @@ GlbFile* GlbFileHandler::loadGlbFile(string path)
         return nullptr;
     }
 
-    logInfo(format("Loading model located at {0}. GLB VeSrsion: {1}. Length: {2}", path, version, length));
+    logInfo(format("Loading model located at {0}. GLB Version: {1}. Length: {2}", path, version, length));
 
     json structure;
     GlbFile* parsedFile;
@@ -80,13 +80,14 @@ GlbFile* GlbFileHandler::loadGlbFile(string path)
         // Binary asset
         else if (chunkType == 0x004E4942)
         {
-            unsigned char chunkContent[chunkLength + 1];
-            glbFile.read((char*)chunkContent, chunkLength);
+            vector<unsigned char> chunkContent = vector<unsigned char>(chunkLength + 1);
+            chunkContent[chunkLength] = '\0';
+            glbFile.read((char*)chunkContent.data(), chunkLength);
 
             // According to the GLTF 2.0 specification, binary chunk must be the last chunk.
-            parsedFile = new GlbFile(structure, chunkContent, chunkLength + 1);
+            parsedFile = new GlbFile(structure, chunkContent.data(), chunkLength + 1);
             _loadedFiles.push_back(parsedFile);
-
+            
             return parsedFile;
         }
         else

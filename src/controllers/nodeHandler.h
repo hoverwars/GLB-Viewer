@@ -21,7 +21,7 @@ private:
 public:
     static NodeHandler* getInstance();
     void loadNodes(GlbFile* baseFile);
-    vector<Node*> getNodes();
+    vector<Node*> getParentNodes();
 
     ~NodeHandler();
 };
